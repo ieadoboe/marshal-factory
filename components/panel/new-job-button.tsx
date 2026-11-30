@@ -57,7 +57,7 @@ const runsOnItems = [
   ...EXECUTIONS.map((e) => ({ value: e, label: RUNS_ON_LABELS[e] })),
 ];
 
-/** Starts a job by filing it in Linear, where the factory picks it up like any labeled issue. */
+/** Starts a job by filing it in the ticket source (a GitHub hub repo or Linear), where the factory picks it up like any labeled issue. */
 export function NewJobButton({ harnesses, repos }: { harnesses: readonly Harness[]; repos: readonly Pick<RepoSettingsRow, "repo" | "display_name" | "enabled" | "is_default">[] }) {
   const [open, setOpen] = useState(false);
   const [created, setCreated] = useState<Extract<NewJobOutcome, { ok: true }> | null>(null);
@@ -82,7 +82,7 @@ export function NewJobButton({ harnesses, repos }: { harnesses: readonly Harness
     });
   };
 
-  // Each image goes to Linear as it is added; its markdown joins the description, as Linear's editor would write it.
+  // Each image goes to the ticket source as it is added; its markdown joins the description.
   const addImages = (files: File[]) => {
     const draft = form.getValues("requestId");
     for (const file of files) {
@@ -157,7 +157,7 @@ export function NewJobButton({ harnesses, repos }: { harnesses: readonly Harness
             </DialogHeader>
             <DialogFooter>
               <Button variant="outline" render={<a href={created.url} target="_blank" rel="noreferrer" />}>
-                Open in Linear
+                Open issue
                 <ExternalLinkIcon data-icon="inline-end" />
               </Button>
               <Button onClick={reset}>Start another</Button>
@@ -168,7 +168,7 @@ export function NewJobButton({ harnesses, repos }: { harnesses: readonly Harness
             <DialogHeader>
               <DialogTitle>New job</DialogTitle>
               <DialogDescription>
-                Files a Linear issue with the factory label. Questions and answers then happen on that issue. A harness or
+                Files an issue with the factory label. Questions and answers then happen on that issue. A harness or
                 place other than the Settings default goes on the issue as its Harness or Runs on label.
               </DialogDescription>
             </DialogHeader>

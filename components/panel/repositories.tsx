@@ -237,7 +237,7 @@ function Detail({ entry, harnesses, panelTakesSecrets }: { entry: Entry; harness
           <Field>
             <FieldLabel htmlFor={id("name")}>Display name</FieldLabel>
             <Input id={id("name")} value={name} onChange={(e) => setName(e.target.value)} />
-            <FieldDescription>Also the name of its child in the Repository label group in Linear. Run the label sync after a rename.</FieldDescription>
+            <FieldDescription>Also the name of its repo: label on the ticket source. Run the label sync (scripts/sync-linear-labels.ts, which syncs every enabled source) after a rename.</FieldDescription>
           </Field>
           <Field>
             <FieldLabel htmlFor={id("enabled")}>New jobs</FieldLabel>
