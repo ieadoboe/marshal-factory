@@ -1,6 +1,6 @@
 import type { AgentRow, RunRow } from "@/db/schema";
 import { cn } from "@/lib/utils";
-import { formatTokens, formatUsd, runCost, totalTokens } from "./format";
+import { formatTokens, totalTokens } from "./format";
 
 function Stat({
   label,
@@ -44,8 +44,11 @@ export function StatsStrip({
       0,
     );
   const tokens = today.reduce((sum, r) => sum + totalTokens(r) + agentTokens(r), 0);
-  const spend = today.reduce(
-    (sum, r) => sum + runCost(r, agentsBySession.get(r.session_id) ?? []),
+  // Subscription use is what counts, not dollars: tokens read from the prompt cache cost far less
+  // against a plan's limit, so the card counts new input and output only.
+  const fresh = (t: { input_tokens: number; output_tokens: number }) => t.input_tokens + t.output_tokens;
+  const freshTokens = today.reduce(
+    (sum, r) => sum + fresh(r) + (agentsBySession.get(r.session_id) ?? []).reduce((s2, a) => s2 + fresh(a), 0),
     0,
   );
   const runningAgents = [...agentsBySession.values()]
@@ -58,7 +61,7 @@ export function StatsStrip({
       <Stat label="Idle runs" value={String(idle)} note="waiting for a prompt" />
       <Stat label="Running agents" value={String(runningAgents)} note="subagents in flight" />
       <Stat label="Tokens today" value={formatTokens(tokens)} note={`${today.length} runs active today`} />
-      <Stat label="Spend today" value={formatUsd(spend)} note="runs touched today, whole-run cost" />
+      <Stat label="Usage today" value={formatTokens(freshTokens)} note="new input and output, cache reads excluded" />
     </section>
   );
 }
