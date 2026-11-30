@@ -28,9 +28,9 @@ export const jobExecution = (job: { execution: Execution | null; sandbox_id: str
   job.execution ?? (job.sandbox_id || job.sandbox_snapshot ? "modal" : "local");
 
 /** Whether the repo's main has its own copy; any failure to tell counts as none. */
-export async function repoHasPlaybook(host: JobHost, checkout: string) {
+export async function repoHasPlaybook(host: JobHost, checkout: string, base = "main") {
   try {
-    await host.run("git", ["-C", checkout, "cat-file", "-e", `origin/main:${REPO_PLAYBOOK}`], { timeoutMs: 30_000 });
+    await host.run("git", ["-C", checkout, "cat-file", "-e", `origin/${base}:${REPO_PLAYBOOK}`], { timeoutMs: 30_000 });
     return true;
   } catch {
     return false;
@@ -38,7 +38,7 @@ export async function repoHasPlaybook(host: JobHost, checkout: string) {
 }
 
 /** The launch message's last section: which playbook to follow, and how a repo copy ranks against it. */
-export function playbookSection(execution: Execution, repoCopy: boolean) {
+export function playbookSection(execution: Execution, repoCopy: boolean, base = "main") {
   const path = factoryPlaybook(execution);
   return [
     "## Factory playbook",
@@ -50,10 +50,18 @@ export function playbookSection(execution: Execution, repoCopy: boolean) {
           `This repository also has ${REPO_PLAYBOOK}. The factory playbook at ${path} is authoritative: where they differ, follow it. Take the repository copy only for notes specific to this repository.`,
         ]
       : []),
+    ...(base === "main"
+      ? []
+      : [
+          "",
+          "## Base branch",
+          "",
+          `This repository's base branch is \`${base}\`, not main. Your worktree starts from origin/${base}. Open the pull request against \`${base}\` (\`--base ${base}\`), never push to it, and wherever the playbook says main, read \`${base}\`.`,
+        ]),
   ].join("\n");
 }
 
 /** A launch message with its playbook section, for a thread on this host in this checkout of the repo. */
-export async function withPlaybook(message: string, execution: Execution, host: JobHost, checkout: string) {
-  return `${message}\n\n${playbookSection(execution, await repoHasPlaybook(host, checkout))}`;
+export async function withPlaybook(message: string, execution: Execution, host: JobHost, checkout: string, base = "main") {
+  return `${message}\n\n${playbookSection(execution, await repoHasPlaybook(host, checkout, base), base)}`;
 }

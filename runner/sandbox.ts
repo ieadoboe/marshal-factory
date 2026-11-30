@@ -1,3 +1,4 @@
+import { baseBranchOf } from "../lib/base-branch";
 import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -213,7 +214,7 @@ const WARM_SETUP_TIMEOUT_MS = 180_000;
  */
 async function refreshWarmCheckout(host: JobHost, repo: string, setup: readonly string[]) {
   await host.run("git", ["-C", REPO_DIR, "fetch", "--quiet", "origin", "--prune"], { timeoutMs: 120_000 });
-  await host.run("git", ["-C", REPO_DIR, "checkout", "--quiet", "-B", "main", "origin/main"], { timeoutMs: 60_000 });
+  await host.run("git", ["-C", REPO_DIR, "checkout", "--quiet", "-B", baseBranchOf(repo), `origin/${baseBranchOf(repo)}`], { timeoutMs: 60_000 });
   const started = Date.now();
   for (const command of setup) {
     const left = WARM_SETUP_TIMEOUT_MS - (Date.now() - started);

@@ -4,6 +4,7 @@ import type { ExecError } from "../lib/exec";
 import type { RepoName } from "../lib/github/app";
 import { HostGoneError, hosts, localHost, type JobHost } from "../lib/host";
 import { terminateSandbox } from "../lib/modal-host";
+import { baseBranchOf } from "../lib/base-branch";
 import { withPlaybook } from "../lib/playbook";
 import { builtVersions, imageProblem, REPO_DIR } from "../lib/sandbox";
 import { baseImageBuild } from "./base-image";
@@ -53,8 +54,8 @@ export function parseThreadId(stdout: string) {
   }
 }
 
-export async function startThread(host: JobHost, repo: string, branch: string, title: string, message: string, { provider, model }: HarnessChoice) {
-  return parseThreadId(await t3Start(host, { project: repo, message, worktree: "origin/main", branch, title, provider, model }));
+export async function startThread(host: JobHost, repo: string, branch: string, title: string, message: string, { provider, model }: HarnessChoice, base = "main") {
+  return parseThreadId(await t3Start(host, { project: repo, message, worktree: `origin/${base}`, branch, title, provider, model }));
 }
 
 /** T3 prepares the worktree after start returns; wait for it and confirm it sits on fresh origin/main. */
@@ -294,7 +295,7 @@ async function launchLocal(
   for (const repo of new Set(pending.map((entry) => entry.repo))) {
     const checkout = checkouts.get(repo)!;
     await sh(localHost, "git", ["fetch", "origin", "--prune"], checkout);
-    origins.set(repo, await sh(localHost, "git", ["rev-parse", "origin/main"], checkout));
+    origins.set(repo, await sh(localHost, "git", ["rev-parse", `origin/${baseBranchOf(repo)}`], checkout));
   }
   const launched = await launchEntries(pending, {
     async claim(key, marker) {
@@ -307,8 +308,8 @@ async function launchLocal(
     start: async (entry) => {
       const host = hosts.forJob(entry);
       const checkout = checkouts.get(entry.repo)!;
-      const message = await withPlaybook(await withLocalImages(entry.source, entry.key, entry.message), "local", host, checkout);
-      return startThread(host, checkout, entry.branch, entry.threadTitle, message, entry.harness);
+      const message = await withPlaybook(await withLocalImages(entry.source, entry.key, entry.message), "local", host, checkout, baseBranchOf(entry.repo));
+      return startThread(host, checkout, entry.branch, entry.threadTitle, message, entry.harness, baseBranchOf(entry.repo));
     },
     bind: bindThread,
     release: releaseLaunch,
@@ -493,8 +494,8 @@ export async function launchInSandboxes(pending: readonly LaunchEntry[], slot: L
         throw new SandboxSetupError(`sandbox setup failed: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
       }
       // Images stay on this machine for now; the thread gets the issue text with their links.
-      const message = await withPlaybook(withRecipeNote(entry.message, registry.find((r) => r.repo === entry.repo)), "modal", host, REPO_DIR);
-      return startThread(host, REPO_DIR, entry.branch, entry.threadTitle, message, ran);
+      const message = await withPlaybook(withRecipeNote(entry.message, registry.find((r) => r.repo === entry.repo)), "modal", host, REPO_DIR, baseBranchOf(entry.repo));
+      return startThread(host, REPO_DIR, entry.branch, entry.threadTitle, message, ran, baseBranchOf(entry.repo));
     },
     bind: bindThread,
     release: async (key, marker) => {

@@ -9,6 +9,7 @@ import { canTransition, runnerEventId } from "../lib/stages";
 import { subagentTranscripts, sumUsage, transcriptPathFor } from "../lib/transcript";
 import { checkoutRepo, cleanupRepo, cleanupSubagentWorktrees } from "../lib/worktrees";
 import { github } from "../lib/github/pulls";
+import { baseBranchOf } from "../lib/base-branch";
 import { claimConflict, conflictMessage, unclaimedRunsWithPr } from "../lib/conflicts";
 import { attemptBranch, isJobKey, isMcpSession } from "../lib/factory";
 import { ownerNoteSection } from "../lib/inbox";
@@ -134,7 +135,7 @@ async function sendBackForConflict(job: Job, head: string) {
       });
       return true;
     }
-    await threads.send(job.t3_thread_id!, conflictMessage(job.key, job.pr_url!, factoryPlaybook(jobExecution(job))), host);
+    await threads.send(job.t3_thread_id!, conflictMessage(job.key, job.pr_url!, factoryPlaybook(jobExecution(job)), baseBranchOf(job.repo)), host);
   } catch (error) {
     await release();
     throw error;
@@ -640,7 +641,7 @@ export function launchMessage(job: Job) {
     ...(job.previous_failure
       ? [
           "",
-          `This is attempt ${job.attempt}. The previous attempt failed: ${job.previous_failure} Start fresh from main on this branch.`,
+          `This is attempt ${job.attempt}. The previous attempt failed: ${job.previous_failure} Start fresh from ${baseBranchOf(job.repo)} on this branch.`,
         ]
       : []),
     ...(ownerNote ? ["", ownerNote] : []),

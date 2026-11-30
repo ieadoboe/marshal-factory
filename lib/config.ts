@@ -62,6 +62,8 @@ export const factorySchema = z
     label: z.string().default("factory"),
     /** The GitHub repo (owner/name) whose issues are the factory's tickets; setting it turns the GitHub source on. */
     hubRepo: z.string().regex(/^[^/\s]+\/[^/\s]+$/).optional(),
+    /** Branch each repo's jobs start from and open pull requests against, by owner/name; a repo not listed uses main. */
+    baseBranches: z.record(z.string(), z.string().min(1)).default({}),
     maxInFlight: z.number().int().positive().default(4),
     /** A working job with no event for this long, or whose thread stopped, gets one nudge. */
     stuckAfterMinutes: z.number().positive().default(30),
