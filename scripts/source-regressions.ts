@@ -342,7 +342,7 @@ const snapshot = async () =>
     synced_event_id: j.synced_event_id,
     labels: j.source_state.labels,
     previous_failure: j.previous_failure,
-    comments: j.source_state.factoryCommentIds.length,
+    comments: "factoryCommentIds" in j.source_state ? j.source_state.factoryCommentIds.length : 0,
     repo: j.repo,
   }));
 

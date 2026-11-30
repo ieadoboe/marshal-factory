@@ -60,6 +60,8 @@ export const factorySchema = z
   .object({
     teamKey: z.string().default("FAC"),
     label: z.string().default("factory"),
+    /** The GitHub repo (owner/name) whose issues are the factory's tickets; setting it turns the GitHub source on. */
+    hubRepo: z.string().regex(/^[^/\s]+\/[^/\s]+$/).optional(),
     maxInFlight: z.number().int().positive().default(4),
     /** A working job with no event for this long, or whose thread stopped, gets one nudge. */
     stuckAfterMinutes: z.number().positive().default(30),
@@ -113,7 +115,7 @@ export const factorySchema = z
 export type FactoryLimits = z.infer<typeof factorySchema>;
 
 const configSchema = z.object({
-  linearApiKey: z.string().min(1),
+  linearApiKey: z.string().min(1).optional(),
   ingestUrl: z.url(),
   secret: z.string().min(1),
   factory: factorySchema,

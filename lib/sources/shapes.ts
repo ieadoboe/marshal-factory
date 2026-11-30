@@ -17,7 +17,17 @@ const linear = {
   }),
 };
 
-const SHIPPED = { linear } satisfies Record<string, SourceShape>;
+const github = {
+  label: "GitHub",
+  writeback: z.object({ kind: z.literal("github"), repo: z.string().min(1), number: z.number().int().positive() }),
+  sourceState: z.object({
+    /** The stage label the factory last wrote on the issue, or null before the claim. */
+    state: z.string().nullable(),
+    labels: z.array(z.string()),
+  }),
+};
+
+const SHIPPED = { linear, github } satisfies Record<string, SourceShape>;
 
 /** The sources the factory ships. Regressions register a fake one beside them (registerSource in ./index). */
 export type JobSource = keyof typeof SHIPPED;

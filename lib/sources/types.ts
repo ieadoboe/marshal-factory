@@ -52,6 +52,8 @@ export interface SourceWebhook {
 
 export interface SourceAdapter<S extends JobSource> {
   source: S;
+  /** False when this source has no credentials or scope configured, so the runner skips it. Absent means on. */
+  enabled?(): boolean;
   webhook?: SourceWebhook;
   ready(): Promise<JobDraft<S>[]>;
   /** Tells the source the job's current attempt was picked up; does nothing once it has. */

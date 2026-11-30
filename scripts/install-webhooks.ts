@@ -6,10 +6,13 @@ process.loadEnvFile(".env.local");
 const base = process.env.NEON_FUNCTION_INGEST_BASE_URL!.replace(/\/$/, "");
 const config = loadConfig();
 
+if (!config.linearApiKey) throw new Error("this script installs Linear webhooks and needs linearApiKey in the factory config");
+const linearApiKey = config.linearApiKey;
+
 async function linear<T>(query: string, variables: object, schema: z.ZodType<T>) {
   const res = await fetch("https://api.linear.app/graphql", {
     method: "POST",
-    headers: { authorization: config.linearApiKey, "content-type": "application/json" },
+    headers: { authorization: linearApiKey, "content-type": "application/json" },
     body: JSON.stringify({ query, variables }),
   });
   const json = (await res.json()) as { data?: unknown; errors?: unknown };
