@@ -24,5 +24,5 @@ export async function proxy(request: NextRequest) {
 // Each exclusion ends at a path boundary, or at the .rsc and .segments/ suffixes Next adds for prerendered pages.
 // Slack's routes have no session; each checks Slack's signature itself.
 export const config = {
-  matcher: ["/((?!(?:auth/sign-in|auth/sign-up|auth/forbidden|api/auth|api/slack|_next/static|_next/image|favicon\\.ico)(?:/|$|\\.rsc$|\\.segments/)).*)"],
+  matcher: ["/((?!(?:auth/sign-in|auth/sign-up|auth/forbidden|api/auth|api/slack|_next/static|_next/image|favicon\\.ico|manifest\\.webmanifest|icon)(?:/|$|\\.rsc$|\\.segments/)).*)"],
 };
