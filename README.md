@@ -276,6 +276,19 @@ For Claude Code jobs, run `claude setup-token`, add the token as `CLAUDE_CODE_OA
 
 Then set **Run jobs on** to Modal in the panel's Settings, which shows anything still missing. A job waiting for review or an answer hibernates to a snapshot after five minutes and wakes when it is needed, so it does not pay for a running sandbox while it waits. Claude Code and Codex jobs show stages and cost; other harnesses show neither. The runner rebuilds the image itself when a pin or a playbook changes; rebuild it by hand (`bun scripts/sandbox-image.ts`) when you change the hooks or the MCP server. [docs/operations.md](docs/operations.md#running-jobs-in-modal-sandboxes) has the details, including opening a sandboxed job in T3.
 
+## Desktop app
+
+The panel can run as a Mac app, "Marshal Factory.app", which opens it in its own window. On the runner Mac:
+
+```sh
+bun run build && bun scripts/install-runner.ts --panel   # the panel as a LaunchAgent on localhost:3000
+cd desktop && bun install && bun run dist                 # builds desktop/dist/mac-arm64/Marshal Factory.app
+codesign --force --deep --sign - "dist/mac-arm64/Marshal Factory.app"
+ditto "dist/mac-arm64/Marshal Factory.app" "/Applications/Marshal Factory.app"
+```
+
+The app starts the panel service if it isn't running. After pulling panel changes, run `bun run build` again and restart the service with `bun scripts/install-runner.ts --panel --uninstall && bun scripts/install-runner.ts --panel`. Sign in once inside the app: it keeps its own cookies, apart from your browser's.
+
 ## Connecting Slack
 
 Optional. With Slack connected, the runner messages you when a job needs you or the factory merges or reverts on its own, and edits the message once it's resolved. The messages carry the Inbox's buttons (**Approve and merge**, **Request changes**, **Answer**, **Close**, **Dismiss**), and `/factory` or the **Send to factory** message shortcut files new jobs. Only your own Slack account can act.

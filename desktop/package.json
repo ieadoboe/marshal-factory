@@ -1,0 +1,21 @@
+{
+  "name": "marshal-factory-desktop",
+  "productName": "Marshal Factory",
+  "version": "0.1.0",
+  "private": true,
+  "main": "main.mjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --mac --dir"
+  },
+  "build": {
+    "appId": "com.marshal-factory.desktop",
+    "mac": { "category": "public.app-category.developer-tools", "icon": "build/icon.png", "target": "dir" },
+    "files": ["main.mjs", "loading.html"]
+  },
+  "trustedDependencies": ["electron"],
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  }
+}

@@ -3,14 +3,18 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir, userInfo } from "node:os";
 import { dirname, join } from "node:path";
 
-// Installs the runner as a launchd LaunchAgent: started at login, restarted when it exits, logging
-// to ~/Library/Logs/marshal-factory/runner.log. Re-running with nothing changed leaves it alone.
-//   bun scripts/install-runner.ts [--uninstall]
+// Installs the runner (or, with --panel, the panel's production server on port 3000, which the
+// desktop app opens) as a launchd LaunchAgent: started at login, restarted when it exits, logging
+// to ~/Library/Logs/marshal-factory/<runner|panel>.log. Re-running with nothing changed leaves it alone.
+//   bun scripts/install-runner.ts [--panel] [--uninstall]
+// The panel serves the last `bun run build`; rebuild and reinstall after pulling changes.
 
-export const LABEL = "com.marshal-factory.runner";
+const panel = process.argv.includes("--panel");
+const name = panel ? "panel" : "runner";
+export const LABEL = `com.marshal-factory.${name}`;
 const root = join(import.meta.dirname, "..");
 const plistPath = join(homedir(), "Library/LaunchAgents", `${LABEL}.plist`);
-const logPath = join(homedir(), "Library/Logs/marshal-factory/runner.log");
+const logPath = join(homedir(), `Library/Logs/marshal-factory/${name}.log`);
 const domain = `gui/${userInfo().uid}`;
 
 const which = (bin: string) => execFileSync("/usr/bin/which", [bin], { encoding: "utf8" }).trim();
@@ -31,7 +35,8 @@ if (process.argv.includes("--uninstall")) {
 }
 
 // launchd starts with a bare PATH, so carry the directories of every tool the runner calls.
-const tools = ["bun", "git"].map(which);
+// next's CLI runs on node, so the panel needs it on the PATH too.
+const tools = ["bun", "git", ...(panel ? ["node"] : [])].map(which);
 // T3 exports its CLI path only to sessions it starts; the daemon gets it from here.
 // T3 installs its launcher at ~/.t3/bin/t3 and puts it on the login shell's PATH; launchd has neither.
 const t3 = process.env.T3CODE_CLI_PATH ?? [join(homedir(), ".t3/bin/t3")].find(existsSync) ?? which("t3");
@@ -43,7 +48,7 @@ const plist = `<?xml version="1.0" encoding="UTF-8"?>
 <dict>
   <key>Label</key><string>${LABEL}</string>
   <key>ProgramArguments</key>
-  <array><string>${escape(tools[0]!)}</string><string>${escape(join(root, "runner/index.ts"))}</string></array>
+  <array>${(panel ? [tools[0]!, "run", "start", "--port", "3000"] : [tools[0]!, join(root, "runner/index.ts")]).map((a) => `<string>${escape(a)}</string>`).join("")}</array>
   <key>WorkingDirectory</key><string>${escape(root)}</string>
   <key>EnvironmentVariables</key>
   <dict>
